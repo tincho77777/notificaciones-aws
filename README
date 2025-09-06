@@ -1,0 +1,46 @@
+1. La Lógica de la Función "Productor" (Lambda 1)
+Esta función es el punto de entrada. Se activa cuando API Gateway recibe una petición POST. Su código Java se vería así:
+
+Entrada: Recibe una petición de tipo APIGatewayProxyRequestEvent. Aquí obtendrás el cuerpo de la petición (por ejemplo, el JSON con los detalles de la transacción).
+
+Proceso:
+
+Extrae la información relevante del JSON.
+
+Crea una instancia del cliente de SQS (SqsClient).
+
+Usa el método sendMessage del cliente de SQS para enviar un mensaje a la cola que creamos. El mensaje será el JSON de la transacción o un identificador único.
+
+Salida: Devuelve una respuesta de tipo APIGatewayProxyResponseEvent, con un código de estado 200 y un mensaje de éxito para el usuario (ej: "Solicitud recibida").
+
+2. La Lógica de la Función "Consumidor" (Lambda 2)
+Esta función no se activa directamente, sino que SQS la invoca automáticamente cada vez que hay nuevos mensajes en la cola.
+
+Entrada: Recibe un evento de tipo SQS-Event. Este evento contiene una o varias listas de mensajes que han llegado a la cola.
+
+Proceso:
+
+Itera sobre la lista de mensajes del evento.
+
+Por cada mensaje, extrae el cuerpo del mensaje (nuestros detalles de la transacción).
+
+Simula el envío de la notificación. Por ahora, esto podría ser simplemente un System.out.println("Enviando notificación para la transacción: " + transactionId) o guardando el log de la notificación en un archivo.
+
+Salida: No devuelve nada, ya que la salida de esta función es el proceso en sí mismo.
+
+Configuración de AWS
+Para que todo esto funcione, necesitaremos configurar lo siguiente en la consola de AWS:
+
+SQS: La cola que ya creamos.
+
+Lambda 1: La función NotificacionProductorHandler que tendrá un trigger de API Gateway.
+
+API Gateway: Un endpoint POST que invoca a la primera función Lambda.
+
+Lambda 2: La función NotificacionConsumidorHandler que tendrá un trigger de SQS.
+
+Roles IAM: Dos roles con los permisos correctos.
+
+El rol de Lambda 1 necesita permiso para escribir mensajes en la cola de SQS (sqs:SendMessage).
+
+El rol de Lambda 2 necesita permiso para leer y eliminar mensajes de la cola de SQS (sqs:ReceiveMessage, sqs:DeleteMessage).
